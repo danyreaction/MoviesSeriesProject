@@ -1,8 +1,8 @@
 SELECT *
 FROM dbo.GetWorksByPerson
 (
-    N'Sylvester Stallone',
+    N'Tom Cruise',
     N'Actor',
     1990,
-    2000
+    2020
 );

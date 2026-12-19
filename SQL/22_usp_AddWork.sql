@@ -24,9 +24,8 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
-    --------------------------------------------------
+
     -- 1. Normalize input values
-    --------------------------------------------------
 
     SET @Title = LTRIM(RTRIM(@Title));
     SET @TypeName = LTRIM(RTRIM(@TypeName));
@@ -42,9 +41,8 @@ BEGIN
     SET @Director = NULLIF(LTRIM(RTRIM(@Director)), N'');
     SET @Writer = NULLIF(LTRIM(RTRIM(@Writer)), N'');
 
-    --------------------------------------------------
+
     -- 2. Validate common inputs
-    --------------------------------------------------
 
     IF @Title IS NULL
     BEGIN
@@ -73,9 +71,8 @@ BEGIN
         THROW 50014, 'At least one actor, director and writer are required.', 1;
     END;
 
-    --------------------------------------------------
+
     -- 3. Identify work type
-    --------------------------------------------------
 
     DECLARE @WorkTypeID TINYINT;
 
@@ -88,9 +85,8 @@ BEGIN
         THROW 50015, 'Invalid work type. Use Movie or Series.', 1;
     END;
 
-    --------------------------------------------------
+
     -- 4. Validate Movie / Series specific inputs
-    --------------------------------------------------
 
     IF @TypeName = N'Movie'
     BEGIN
@@ -112,18 +108,16 @@ BEGIN
         END;
     END;
 
-    --------------------------------------------------
+
     -- 5. Round IMDb rating
-    --------------------------------------------------
 
     DECLARE @RoundedIMDbRating TINYINT;
 
     SET @RoundedIMDbRating =
         CONVERT(TINYINT, ROUND(@IMDbRating, 0));
 
-    --------------------------------------------------
+
     -- 6. Prepare genres and credits
-    --------------------------------------------------
 
     DECLARE @GenreNames TABLE
     (
@@ -142,9 +136,8 @@ BEGIN
     BEGIN TRY
         BEGIN TRANSACTION;
 
-        --------------------------------------------------
+
         -- 7. Collect genres
-        --------------------------------------------------
 
         INSERT INTO @GenreNames (GenreName)
         VALUES (@Genre1);
@@ -169,9 +162,8 @@ BEGIN
             THROW 50018, 'One or more genres do not exist.', 1;
         END;
 
-        --------------------------------------------------
+
         -- 8. Collect people and their roles
-        --------------------------------------------------
 
         INSERT INTO @Credits (FullName, RoleName)
         VALUES
@@ -191,9 +183,8 @@ BEGIN
             VALUES (@Actor3, N'Actor');
         END;
 
-        --------------------------------------------------
+
         -- 9. Validate required roles
-        --------------------------------------------------
 
         IF
         (
@@ -205,9 +196,8 @@ BEGIN
             THROW 50019, 'Required roles are missing from dbo.Roles.', 1;
         END;
 
-        --------------------------------------------------
+
         -- 10. Insert new people only
-        --------------------------------------------------
 
         INSERT INTO dbo.People (FullName)
         SELECT DISTINCT C.FullName
@@ -219,9 +209,8 @@ BEGIN
             WHERE P.FullName = C.FullName
         );
 
-        --------------------------------------------------
+
         -- 11. Insert work
-        --------------------------------------------------
 
         INSERT INTO dbo.Works
         (
@@ -242,9 +231,8 @@ BEGIN
 
         SET @WorkID = CONVERT(INT, SCOPE_IDENTITY());
 
-        --------------------------------------------------
+
         -- 12. Insert series details if applicable
-        --------------------------------------------------
 
         IF @TypeName = N'Series'
         BEGIN
@@ -262,9 +250,8 @@ BEGIN
             );
         END;
 
-        --------------------------------------------------
+
         -- 13. Insert work genres
-        --------------------------------------------------
 
         INSERT INTO dbo.WorkGenres (WorkID, GenreID)
         SELECT @WorkID, G.GenreID
@@ -272,9 +259,8 @@ BEGIN
         INNER JOIN dbo.Genres AS G
             ON G.GenreName = GN.GenreName;
 
-        --------------------------------------------------
+
         -- 14. Insert work people
-        --------------------------------------------------
 
         INSERT INTO dbo.WorkPeople
         (
@@ -292,9 +278,8 @@ BEGIN
         INNER JOIN dbo.Roles AS R
             ON R.RoleName = C.RoleName;
 
-        --------------------------------------------------
+
         -- 15. Commit transaction
-        --------------------------------------------------
 
         COMMIT TRANSACTION;
 

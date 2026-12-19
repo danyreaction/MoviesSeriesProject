@@ -57,8 +57,3 @@ BEGIN CATCH
     THROW;
 
 END CATCH;
-
-
---Roleback
-USE MovieSeriesDB;
-GO
